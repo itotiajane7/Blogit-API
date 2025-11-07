@@ -30,41 +30,52 @@ export const register = async function (req: Request, res: Response) {
     }
 };
 
+
 // Login user
 export const login = async function (req: Request, res: Response) {
-    try {
-        const { identifier, password } = req.body;
-        const user = await client.user.findFirst({
-            where: { 
-                OR: [ { emailAddress: identifier }, { username: identifier}],
-            },
-        });
+  try {
+    const { identifier, password } = req.body;
 
-        if (!user) {
-            return res.status(400).json({ message: "Wrong login credentials" });
-        }
+    const user = await client.user.findFirst({
+      where: {
+        OR: [{ emailAddress: identifier }, { username: identifier }],
+      },
+    });
 
-        const passwordsMatch = await bcrypt.compare(password, user.password);
-        if (!passwordsMatch) {
-            return res.status(400).json({ message: "Wrong login credentials" });
-        }
-
-        const payload = {
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            username: user.username,
-            emailAddress: user.emailAddress,
-
-        };
-        const token = jwt.sign(payload,process.env.JWT_SECRET_KEY!, { expiresIn: '14d'});
-
-        res.status(200).cookie("authToken" , token).json(payload);
-    } catch (e) {
-        //console.log(e);
-        res.status(500).json({ message: "Something went wrong" });
+    if (!user) {
+      return res.status(400).json({ message: "Wrong login credentials" });
     }
+
+    const passwordsMatch = await bcrypt.compare(password, user.password);
+    if (!passwordsMatch) {
+      return res.status(400).json({ message: "Wrong login credentials" });
+    }
+
+    const payload = {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      username: user.username,
+      emailAddress: user.emailAddress,
+    };
+
+    const token = jwt.sign(payload, process.env.JWT_SECRET_KEY!, { expiresIn: "14d" });
+
+    
+    res.cookie("authToken", token, {
+      httpOnly: true,                              
+      secure: process.env.NODE_ENV === "production", 
+      sameSite: "strict",                          
+      maxAge: 14 * 24 * 60 * 60 * 1000,            
+    });
+
+    res.status(200).json({ message: "Login successful", user: payload });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Something went wrong" });
+  }
 };
+
 
 // Logout user
 export const logout = async function (req: Request, res: Response) {

@@ -1,12 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Prisma schema file
 
 generator client {
   provider = "prisma-client-js"
-  
 }
 
 datasource db {
@@ -14,17 +9,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-//user model
-model user {
-  id           String   @id @map("userID") @default(uuid())
+// User model
+model User {
+  id           String   @id @default(uuid()) @map("userID")
   firstName    String   @map("FirstName")
   lastName     String   @map("LastName")
-  username     String   @map("UserName") @unique
-  emailAddress String   @map("EmailAddress") @unique
+  username     String   @unique @map("UserName")
+  emailAddress String   @unique @map("EmailAddress")
   password     String   @map("Password")
-  isDeleted    Boolean  @map("isDeleted") @default(false)
-  dateJoined   DateTime @map("DateJoined") @default(now())
-  lastupdate   DateTime @map("LastUpdated") @updatedAt
+  isDeleted    Boolean  @default(false) @map("isDeleted")
+  dateJoined   DateTime @default(now()) @map("DateJoined")
+  lastupdate   DateTime @updatedAt @map("LastUpdated")
+  blogs        Blog[]
 
   @@map("Users")
+}
+
+// Blog model
+model Blog {
+  id               String   @id @default(uuid())
+  title            String   @map("BlogTitle")
+  synopsis         String   @map("Synopsis")
+  featuredImageUrl String  @map("FeaturedImageUrl")
+  content          String   @map("Content")
+  isDeleted        Boolean  @default(false) @map("isDeleted")
+  createdAt        DateTime @default(now()) @map("CreatedAt")
+  lastUpdated      DateTime @updatedAt @map("LastUpdated")
+  userId           String   @map("UserId")
+  user             User     @relation(fields: [userId], references: [id])
+
+  @@map("Blogs")
 }
